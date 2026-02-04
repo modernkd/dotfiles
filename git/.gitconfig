@@ -15,7 +15,7 @@
     defaultBranch = main
 
 [core]
-    editor = code --wait
+    editor = ghostty +e code --wait
     autocrlf = input
     whitespace = fix
     pager = bat --style=plain --paging=always
@@ -168,6 +168,14 @@
     
     # Squash last n commits
     squash = "!f() { git reset --soft HEAD~$1 && git commit; }; f"
+    
+    # Worktree management
+    wt-list = worktree list
+    wt-prune = worktree prune
+    
+    # Lazygit integration
+    lg = "!lazygit"
+    lgwt = "!lazygit --worktree"
 
 # ============================================================================
 # URL SHORTCUTS

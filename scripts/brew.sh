@@ -39,6 +39,7 @@ PACKAGES=(
     zoxide        # Smarter cd command
     starship      # Cross-shell prompt
     tmux          # Terminal multiplexer
+    lazygit       # Terminal UI for git
 )
 
 # Optional but recommended tools
@@ -50,7 +51,6 @@ OPTIONAL_PACKAGES=(
     tree          # Directory tree viewer
     wget          # File downloader
     gh            # GitHub CLI
-    lazygit       # Terminal UI for git
 )
 
 # Install core packages
@@ -66,7 +66,7 @@ done
 
 # Ask about optional packages
 echo ""
-read -p "Install optional packages (fd, jq, htop, tldr, tree, wget, gh, lazygit)? (y/n) " -n 1 -r
+read -p "Install optional packages (fd, jq, htop, tldr, tree, wget, gh)? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     for package in "${OPTIONAL_PACKAGES[@]}"; do
@@ -148,6 +148,7 @@ fi
 get_app_name() {
     case "$1" in
         iterm2) echo "iTerm.app" ;;
+        ghostty) echo "Ghostty.app" ;;
         visual-studio-code) echo "Visual Studio Code.app" ;;
         *) echo "" ;;
     esac
@@ -172,11 +173,11 @@ is_app_installed() {
 }
 
 echo ""
-read -p "Install recommended terminal apps (iTerm2, Visual Studio Code)? (y/n) " -n 1 -r
+read -p "Install recommended terminal apps (Ghostty, Visual Studio Code)? (y/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     CASKS=(
-        iterm2           # Better terminal emulator
+        ghostty           # Modern terminal emulator
         visual-studio-code  # Code editor
     )
     

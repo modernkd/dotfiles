@@ -1,0 +1,48 @@
+# Lazygit Configuration
+# Docs: https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
+
+gui:
+  # Theme
+  theme:
+    activeBorderColor:
+      - "#F5E0DC"
+      - bold
+    inactiveBorderColor:
+      - "#45475A"
+      - bold
+    optionsTextColor:
+      - "#89B4FA"
+  # Show command log
+  showCommandLog: true
+  # Show staged command log
+  showStagedCommandLog: false
+  # Show untracked files
+  showUntrackedFiles: true
+  # Show file tree
+  showFileTree: true
+  # Expand all fold when opening a file tree
+  expandAllFoldsByDefault: false
+  # ScrollOnPagination: string = "middle"
+  # Height of the command log
+  commandLogHeight: 20
+
+git:
+  # Pager: string = ""
+  # Prefix: string = ""
+  # Config
+  config:
+    # Mergeool: string = ""
+    # AutostashPop: false
+    # Warning about being in a dirty repo when spawning a new subprocess
+    # DisableWarning: false
+    # Diff context size
+    # DiffContextSize: 3
+
+os:
+  # Edit: string = ""
+  # Open: string = ""
+  # DeleteToTrash: false
+  # Trash: string = ""
+
+analytics:
+  # Enabled: true

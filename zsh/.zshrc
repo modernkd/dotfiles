@@ -37,6 +37,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # Editor
 export EDITOR="code --wait"
 export VISUAL="code --wait"
+# TERM is set automatically by terminal emulator
 
 # Language
 export LANG=en_US.UTF-8
@@ -147,6 +148,10 @@ alias grbi='git rebase -i'
 alias gcp='git cherry-pick'
 alias grs='git reset'
 alias grsh='git reset --hard'
+
+# Lazygit - preferred terminal UI for git
+alias lg='lazygit'
+alias lgt='lazygit --worktree'
 
 # ============================================================================
 # ALIASES - NAVIGATION
@@ -356,6 +361,45 @@ weather() {
 # Cheat sheet
 cheat() {
     curl -s "cheat.sh/$1"
+}
+
+# ============================================================================
+# LAZYGIT & WORKTREES
+# ============================================================================
+
+# Create a new worktree and open it in lazygit
+lgw() {
+    if [ -z "$1" ]; then
+        echo "Usage: lgw <branch-name> [base-branch]"
+        echo "Creates a new worktree and opens it in lazygit"
+        return 1
+    fi
+    local branch="$1"
+    local base="${2:-main}"
+    local worktree_path="$HOME/code/worktrees/$branch"
+    
+    mkdir -p "$HOME/code/worktrees"
+    git worktree add "$worktree_path" "$base"
+    lazygit --worktree "$worktree_path"
+}
+
+# Quick worktree navigation
+cw() {
+    local worktree_path="$HOME/code/worktrees"
+    if [ -z "$1" ]; then
+        cd "$worktree_path"
+    else
+        cd "$worktree_path/$1"
+    fi
+}
+
+# List all worktrees
+lw() {
+    echo "=== Git Worktrees ==="
+    git worktree list
+    echo ""
+    echo "=== Worktrees Directory ==="
+    ls -la "$HOME/code/worktrees" 2>/dev/null || echo "No worktrees directory found"
 }
 
 # ============================================================================

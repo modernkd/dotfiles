@@ -256,6 +256,14 @@ else
     print_warning ".gitconfig already exists - not overwriting (customize manually if needed)"
 fi
 
+# Ghostty config
+mkdir -p "$HOME/.config/ghostty"
+create_symlink "$DOTFILES_DIR/ghostty/config" "$HOME/.config/ghostty/config"
+
+# Lazygit config
+mkdir -p "$HOME/.config/lazygit"
+create_symlink "$DOTFILES_DIR/lazygit/config.yml" "$HOME/.config/lazygit/config.yml"
+
 # ============================================================================
 # MACOS SETTINGS (optional)
 # ============================================================================
@@ -278,9 +286,16 @@ print_header "Installation Complete! 🚀"
 echo -e "${GREEN}Your cracked terminal setup is ready!${NC}\n"
 echo "Next steps:"
 echo "  1. Set your terminal font to 'JetBrainsMono Nerd Font'"
-echo "  2. Restart your terminal or run: source ~/.zshrc"
-echo "  3. Update git config with your name and email:"
+echo "  2. Set Ghostty as your default terminal (optional)"
+echo "  3. Restart your terminal or run: source ~/.zshrc"
+echo "  4. Update git config with your name and email:"
 echo "     git config --global user.name \"Your Name\""
 echo "     git config --global user.email \"your@email.com\""
+echo ""
+echo "Quick commands:"
+echo "  lg        - Open lazygit"
+echo "  lgw <branch> - Create worktree and open in lazygit"
+echo "  cw <branch>  - Navigate to worktree"
+echo "  lw          - List all worktrees"
 echo ""
 echo "Enjoy your new terminal! 🎉"
