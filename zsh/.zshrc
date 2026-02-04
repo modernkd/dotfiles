@@ -59,7 +59,7 @@ eval "$(starship init zsh)"
 
 # Zoxide - smarter cd (replaces z plugin functionality)
 eval "$(zoxide init zsh --cmd cd)"
-
+``
 # fzf - fuzzy finder
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
@@ -339,9 +339,18 @@ serve() {
     python3 -m http.server "$port"
 }
 
-# Weather in terminal
+# Weather in terminal (uses GPS location if CoreLocationCLI is installed)
 weather() {
-    curl -s "wttr.in/${1:-Stockholm}?format=3"
+    local location
+    if [[ -n "$1" ]]; then
+        location="$1"
+    elif command -v CoreLocationCLI &>/dev/null; then
+        location=$(CoreLocationCLI --format '%latitude,%longitude' 2>/dev/null)
+        [[ -z "$location" ]] && location="hokerum"
+    else
+        location="hokerum"
+    fi
+    curl -s "wttr.in/${location}"
 }
 
 # Cheat sheet
@@ -425,3 +434,21 @@ export PATH="/opt/homebrew/sbin:$PATH"
 
 # Uncomment to show a welcome message
 # echo "🚀 Terminal ready | $(date '+%H:%M') | $(weather)"
+export PATH="$HOME/bin:$PATH"
+export PATH="/usr/local/texlive/2025basic/bin/universal-darwin:$PATH"
+
+# pnpm
+export PNPM_HOME="/Users/kd/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end
+
+# bun completions
+[ -s "/Users/kd/.bun/_bun" ] && source "/Users/kd/.bun/_bun"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+

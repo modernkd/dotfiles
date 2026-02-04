@@ -123,6 +123,23 @@ else
 fi
 
 # ============================================================================
+# OPTIONAL: GPS LOCATION FOR WEATHER
+# ============================================================================
+
+echo ""
+read -p "Install CoreLocationCLI (enables GPS location for weather function)? (y/n) " -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]; then
+    if brew list --cask corelocationcli &>/dev/null; then
+        print_success "corelocationcli already installed"
+    else
+        print_info "Installing corelocationcli..."
+        brew install --cask corelocationcli
+        print_success "corelocationcli installed"
+    fi
+fi
+
+# ============================================================================
 # OPTIONAL: CASK APPLICATIONS
 # ============================================================================
 
