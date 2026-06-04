@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+file="${1:-}"
+fallback="${GIT_FALLBACK_EDITOR:-nano}"
+
+if [[ -n "$file" && -f "$file" ]]; then
+  base="$(basename "$file")"
+  case "$base" in
+    COMMIT_EDITMSG|MERGE_MSG|SQUASH_MSG|REVERT_MSG)
+      if grep -Ev '^[[:space:]]*(#|$)' "$file" >/dev/null; then
+        exit 0
+      fi
+      ;;
+  esac
+fi
+
+case "$fallback" in
+  *code*|*Code*|*vscode*|*VSCODE*)
+    fallback="nano"
+    ;;
+esac
+
+read -r -a editor_parts <<< "$fallback"
+exec "${editor_parts[@]}" "$@"

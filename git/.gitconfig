@@ -15,7 +15,7 @@
     defaultBranch = main
 
 [core]
-    editor = ghostty +e code --wait
+    editor = ~/.local/bin/git-continue-editor
     autocrlf = input
     whitespace = fix
     pager = bat --style=plain --paging=always
@@ -58,17 +58,17 @@
 
 [merge]
     conflictstyle = diff3
-    tool = code
+    tool = vimdiff
 
-[mergetool "code"]
-    cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
+[mergetool "vimdiff"]
+    trustExitCode = false
 
 [diff]
     colorMoved = default
-    tool = code
+    tool = vimdiff
 
-[difftool "code"]
-    cmd = code --wait --diff $LOCAL $REMOTE
+[difftool "vimdiff"]
+    trustExitCode = false
 
 # ============================================================================
 # ALIASES

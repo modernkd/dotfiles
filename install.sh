@@ -256,6 +256,11 @@ else
     print_warning ".gitconfig already exists - not overwriting (customize manually if needed)"
 fi
 
+# Git continuation editor shim
+mkdir -p "$HOME/.local/bin"
+chmod +x "$DOTFILES_DIR/bin/git-continue-editor"
+create_symlink "$DOTFILES_DIR/bin/git-continue-editor" "$HOME/.local/bin/git-continue-editor"
+
 # Ghostty config
 mkdir -p "$HOME/.config/ghostty"
 create_symlink "$DOTFILES_DIR/ghostty/config" "$HOME/.config/ghostty/config"
