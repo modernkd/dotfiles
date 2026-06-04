@@ -239,8 +239,13 @@ fi
 
 print_header "Creating Symlinks"
 
-# .zshrc
+# zsh config
 create_symlink "$DOTFILES_DIR/zsh/.zshrc" "$HOME/.zshrc"
+mkdir -p "$HOME/.zsh"
+create_symlink "$DOTFILES_DIR/zsh/aliases.zsh" "$HOME/.zsh/aliases.zsh"
+create_symlink "$DOTFILES_DIR/zsh/functions.zsh" "$HOME/.zsh/functions.zsh"
+create_symlink "$DOTFILES_DIR/zsh/dev.zsh" "$HOME/.zsh/dev.zsh"
+create_symlink "$DOTFILES_DIR/zsh/cloudflare-accounts.zsh" "$HOME/.zsh/cloudflare-accounts.zsh"
 
 # starship.toml
 mkdir -p "$HOME/.config"
