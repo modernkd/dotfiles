@@ -1,292 +1,193 @@
-# 🚀 Dotfiles - Cracked Terminal Setup
+# Dotfiles (2026 AI-Native Mac Setup)
 
-A modern, powerful terminal configuration for macOS featuring Oh My Zsh, Starship prompt, tmux, and a suite of CLI tools that make your terminal experience blazingly fast and beautiful.
+Idempotent, secret-free macOS dotfiles for a fast terminal and AI-native development workflow. Everything is symlinked, dry-run friendly, and verified with `bash -n`, `zsh -n`, `shellcheck`, and a sandboxed smoke test.
 
-![Terminal Preview](https://via.placeholder.com/800x400?text=Your+Cracked+Terminal)
+## What's Included
 
-## ✨ What's Included
+### Shell & Prompt
 
-### Shell Configuration (`.zshrc`)
+- **Oh My Zsh** with `fzf-tab`, `zsh-autosuggestions`, and `zsh-syntax-highlighting`
+- **Starship** prompt with git status, command duration, time, and Node.js detection (`.nvmrc`, `.node-version`, `.tool-versions`, `mise.toml`)
+- **Ghostty** configuration (Catppuccin Mocha palette, JetBrainsMono Nerd Font)
+- **tmux** configuration (`Ctrl+a` prefix, vim navigation, macOS clipboard copy, Catppuccin Mocha status bar)
+- **lazygit** configuration (Catppuccin Mocha borders, file tree, command log)
+- **git** configuration (`main` default branch, `pull.rebase`, `zdiff3`, `git-continue-editor` shim, worktree and log aliases)
+- **Modular Zsh** split across `~/.zsh/{aliases,functions,dev,cloudflare-accounts}.zsh` plus untracked `~/.zsh/local.zsh` for machine-local or private repo helpers
 
-- **Oh My Zsh** - Framework for managing Zsh configuration
-- **Starship** - Fast, customizable, cross-shell prompt
-- **Zoxide** - Smarter `cd` command that learns your habits
-- **fzf** - Fuzzy finder for files, history, and more
-- **fzf-tab** - Replace Zsh's default completion with fzf
-- **zsh-autosuggestions** - Fish-like autosuggestions
-- **zsh-syntax-highlighting** - Syntax highlighting for commands
+### Core CLI Toolchain
 
-### CLI Tools
+Installed by `scripts/brew.sh`:
 
-| Tool      | Replaces | Description                              |
-| --------- | -------- | ---------------------------------------- |
-| `eza`     | `ls`     | Modern ls with icons and git integration |
-| `bat`     | `cat`    | Syntax-highlighted cat with line numbers |
-| `ripgrep` | `grep`   | Blazingly fast recursive search          |
-| `fzf`     | -        | Fuzzy finder for everything              |
-| `zoxide`  | `cd`     | Smarter directory navigation             |
+| Tool | Purpose |
+| --- | --- |
+| `gh` | GitHub CLI |
+| `jq` | JSON processor |
+| `ripgrep` (`rg`) | Fast recursive text search |
+| `fd` | Fast file finder (unshadowed; fuzzy dir jump renamed to `fcd`) |
+| `fzf` | Fuzzy finder for files, history, and git workflows |
+| `bat` | Syntax-highlighted file viewer and git pager |
+| `eza` | Modern `ls` with icons and git status |
+| `zoxide` | Smarter `cd` navigation |
+| `starship` | Fast cross-shell prompt |
+| `tmux` | Terminal multiplexer |
+| `lazygit` | Terminal UI for git and worktrees |
+| `mise` | Polyglot runtime version manager |
+| `pnpm` | Fast Node.js package manager |
+| `bun` | JavaScript runtime, bundler, and test runner |
 
-### Prompt (Starship)
+Optional Homebrew packages (`--with-optional`): `htop`, `tldr`, `tree`, `wget`, `git-delta`, `shellcheck`.
+Recommended casks (`--with-casks`): `ghostty`, `visual-studio-code`.
 
-- Git branch and status
-- Node.js, Python, Rust, Go version display
-- Command duration for long-running commands
-- Current time
-- Error status indicator
+### JS / TS Runtime Alignment
 
-### Terminal Multiplexer (tmux)
+Target runtime: **Node.js `24.22.1`**.
 
-- Prefix key: `Ctrl+a` (more ergonomic than `Ctrl+b`)
-- Mouse support enabled
-- Vim-style pane navigation
-- Beautiful Catppuccin-inspired status bar
-- Easy window/pane splitting with `|` and `-`
-
-### Git Configuration
-
-- Sensible defaults
-- Useful aliases (`co`, `br`, `ci`, `st`, `lg`, etc.)
-- Pull with rebase by default
-- Auto-prune on fetch
-- VS Code as default editor and merge tool
-
-## 🚀 Quick Install
-
-**One-liner installation:**
+`zsh/.zshrc` supports `mise`, `fnm` (when `nvm` is absent), and `nvm` (with `chpwd` auto-switching via `.nvmrc`). Align your machine with whichever manager you prefer:
 
 ```bash
-git clone https://github.com/modernkd/dotfiles.git ~/code/dotfiles && cd ~/code/dotfiles && chmod +x install.sh && ./install.sh
+# mise (recommended for new setups)
+mise use -g node@24.22.1
+
+# fnm
+fnm install 24.22.1 && fnm default 24.22.1
+
+# nvm
+nvm install 24.22.1 && nvm alias default 24.22.1
 ```
 
-## 📦 Manual Installation
+Optional unified web toolchain (`vp` / Vite+):
 
-### Prerequisites
-
-- macOS (this setup is designed for macOS)
-- Git
-- Terminal.app, iTerm2, or any modern terminal
-
-### Step-by-Step
-
-1. **Clone the repository:**
-
-   ```bash
-   git clone https://github.com/modernkd/dotfiles.git ~/code/dotfiles
-   cd ~/code/dotfiles
-   ```
-
-2. **Make scripts executable:**
-
-   ```bash
-   chmod +x install.sh uninstall.sh scripts/*.sh
-   ```
-
-3. **Run the installation script:**
-
-   ```bash
-   ./install.sh
-   ```
-
-4. **Set your terminal font:**
-
-   - Open your terminal preferences
-   - Set font to "JetBrainsMono Nerd Font" (installed by the script)
-   - Recommended size: 13-14pt
-
-5. **Configure git with your info:**
-
-   ```bash
-   git config --global user.name "Your Name"
-   git config --global user.email "your@email.com"
-   ```
-
-6. **Restart your terminal** or run:
-   ```bash
-   source ~/.zshrc
-   ```
-
-## 📁 Repository Structure
-
+```bash
+curl -fsSL https://vite.plus | bash
 ```
+
+When present, `~/.vite-plus/env` is sourced automatically while keeping `~/.local/bin` first on `PATH`.
+
+### Optional AI-Native Mac Setup
+
+These tools are intentionally **not** auto-installed by `scripts/brew.sh` and are audited read-only by `./install.sh --check`:
+
+| Tool | Role | Notes |
+| --- | --- | --- |
+| `T3 Code` | Desktop agent workspace | Installed under `/Applications/T3 Code.app` or `/Applications/T3 Code (Beta).app` |
+| `agy` | Agent CLI | Placed in `~/.local/bin/agy` |
+| `ardia` | Browser automation CLI | Symlinked to `~/.local/bin/ardia` from `Ardia.app` |
+| `cua-driver` | Desktop automation CLI | Symlinked to `~/.local/bin/cua-driver` |
+| `executor` | Local tool runner CLI | Symlinked to `~/.local/bin/executor` |
+| `portless` | Named `.localhost` dev proxy | `npm install -g portless` (requires Node 24+) |
+
+#### Generic `~/.agents` Layout
+
+Keep shared agent instructions and reusable skills in a portable user directory outside this repository:
+
+```text
+~/.agents/
+├── AGENTS.md          # Personal global agent instructions (not tracked here)
+└── skills/            # Reusable skill directories (<skill-name>/SKILL.md)
+```
+
+Helpers in `zsh/dev.zsh`:
+
+- `agents-dir`: jump to `${AGENTS_DIR:-$HOME/.agents}`
+- `skills-list`: list installed skill directory names
+- `pldev <name> <cmd...>`: run a local dev server behind `portless`
+
+## Quick Install
+
+```bash
+git clone https://github.com/modernkd/dotfiles.git ~/code/dotfiles
+cd ~/code/dotfiles
+
+# Preview every planned action with zero changes
+./install.sh --dry-run
+
+# Inspect current symlinks, Node 24.22.1, core CLIs, and optional AI tools
+./install.sh --check
+
+# Run full idempotent setup
+./install.sh
+```
+
+Common flags:
+
+```bash
+./install.sh --yes --with-optional --with-casks --install-node --no-macos
+./install.sh --yes --skip-brew --skip-omz --skip-node --no-macos
+```
+
+Run `./install.sh --help`, `./scripts/brew.sh --help`, `./scripts/macos.sh --help`, or `./uninstall.sh --help` for full option lists.
+
+## Local Overrides & Secret Hygiene
+
+This repository is public and keeps zero tokens, API keys, personal paths, or private repository references.
+
+- **Machine-local overrides:** put private aliases, repo shortcuts, and `WEATHER_LOCATION` in `~/.zsh/local.zsh`. It is sourced automatically and never tracked or removed by `install.sh` / `uninstall.sh`.
+- **Cloudflare accounts (`cfp` / `cfw`):** `zsh/cloudflare-accounts.zsh` refuses plaintext tokens and requires either 1Password local `.env` FIFO mounts or `op://` references under `~/.config/cloudflare-accounts/{personal,work}.env`.
+- **Git identity:** `install.sh` never overwrites an existing `~/.gitconfig`. If you symlink the starter file, update `user.name` and `user.email`:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "your@email.com"
+```
+
+## Verification & Testing
+
+Run the full check suite (static checks plus sandboxed `HOME=$(mktemp -d)` install, idempotency, `--check`, `zsh` source, and uninstall tests; cleans up the temp directory automatically):
+
+```bash
+./tests/smoke.sh
+```
+
+## Repository Structure
+
+```text
 dotfiles/
-├── README.md              # This file
-├── install.sh             # Main installation script
-├── uninstall.sh           # Removal script
-├── zsh/
-│   └── .zshrc             # Zsh configuration
-├── starship/
-│   └── starship.toml      # Starship prompt config
-├── tmux/
-│   └── .tmux.conf         # Tmux configuration
+├── README.md
+├── install.sh
+├── uninstall.sh
+├── bin/
+│   └── git-continue-editor
+├── ghostty/
+│   └── config
 ├── git/
-│   └── .gitconfig         # Git configuration
-└── scripts/
-    ├── brew.sh            # Homebrew package installation
-    └── macos.sh           # macOS system preferences
+│   └── .gitconfig
+├── lazygit/
+│   └── config.yml
+├── scripts/
+│   ├── brew.sh
+│   ├── check.sh
+│   └── macos.sh
+├── starship/
+│   └── starship.toml
+├── tests/
+│   └── smoke.sh
+├── tmux/
+│   └── .tmux.conf
+└── zsh/
+    ├── .zshrc
+    ├── aliases.zsh
+    ├── cloudflare-accounts.zsh
+    ├── dev.zsh
+    └── functions.zsh
 ```
 
-## ⌨️ Key Bindings & Aliases
+## Uninstallation
 
-### Zsh Aliases
-
-#### File Operations
-
-| Alias  | Command         | Description               |
-| ------ | --------------- | ------------------------- |
-| `ls`   | `eza --icons`   | List with icons           |
-| `ll`   | `eza -la --git` | Long list with git status |
-| `lt`   | `eza --tree`    | Tree view                 |
-| `cat`  | `bat`           | Syntax-highlighted output |
-| `grep` | `rg`            | Fast recursive search     |
-
-#### Git
-
-| Alias | Command             | Description   |
-| ----- | ------------------- | ------------- |
-| `gs`  | `git status`        | Status        |
-| `ga`  | `git add`           | Stage files   |
-| `gc`  | `git commit`        | Commit        |
-| `gp`  | `git push`          | Push          |
-| `gpl` | `git pull`          | Pull          |
-| `gco` | `git checkout`      | Checkout      |
-| `gcb` | `git checkout -b`   | Create branch |
-| `gl`  | `git log --oneline` | Pretty log    |
-| `gd`  | `git diff`          | Diff          |
-| `gds` | `git diff --staged` | Staged diff   |
-
-#### Navigation
-
-| Alias  | Command          | Description          |
-| ------ | ---------------- | -------------------- |
-| `..`   | `cd ..`          | Up one directory     |
-| `...`  | `cd ../..`       | Up two directories   |
-| `code` | `cd ~/code`      | Go to code directory |
-| `docs` | `cd ~/Documents` | Go to Documents      |
-
-#### Development
-
-| Alias  | Command         | Description      |
-| ------ | --------------- | ---------------- |
-| `nrd`  | `npm run dev`   | Start dev server |
-| `nrb`  | `npm run build` | Build project    |
-| `pnrd` | `pnpm run dev`  | pnpm dev server  |
-
-### fzf Key Bindings
-
-| Key      | Action                  |
-| -------- | ----------------------- |
-| `Ctrl+T` | Fuzzy find files        |
-| `Ctrl+R` | Fuzzy search history    |
-| `Alt+C`  | Fuzzy cd into directory |
-
-### tmux Key Bindings
-
-| Key                | Action                     |
-| ------------------ | -------------------------- |
-| `Ctrl+a`           | Prefix key                 |
-| `Prefix + \|`      | Split pane vertically      |
-| `Prefix + -`       | Split pane horizontally    |
-| `Prefix + h/j/k/l` | Navigate panes (vim-style) |
-| `Prefix + m`       | Maximize/restore pane      |
-| `Alt+1-9`          | Switch to window 1-9       |
-| `Prefix + r`       | Reload config              |
-
-## 🎨 Customization
-
-### Changing the Theme
-
-The setup uses Catppuccin-inspired colors. To customize:
-
-1. **Starship prompt:** Edit `starship/starship.toml`
-2. **fzf colors:** Edit the `FZF_DEFAULT_OPTS` in `zsh/.zshrc`
-3. **tmux colors:** Edit the status bar section in `tmux/.tmux.conf`
-
-### Adding Custom Aliases
-
-Add your custom aliases to `zsh/.zshrc` in the appropriate section, then run:
+Preview and remove symlinks (safe by default: restores backups, keeps Homebrew packages, Oh My Zsh, and plugins unless explicitly requested):
 
 ```bash
-source ~/.zshrc
+./uninstall.sh --dry-run
+./uninstall.sh --yes
 ```
 
-### Changing the Default Editor
+## Notable Changes & Key Aliases
 
-Edit `zsh/.zshrc` and change:
+- `fcd` replaces the old `fd()` shell function so the Homebrew `fd` binary works normally.
+- `git lg` stays mapped to commit history (`log --oneline --graph --decorate -20`); `git lz` opens `lazygit` and `lg` remains the shell alias for `lazygit`.
+- `lgw <branch> [base]`, `cw [branch]`, and `lw` manage git worktrees under `~/code/worktrees`.
+- `vpd`, `vpb`, `vpc`, and `vpt` wrap Vite+ (`vp`) commands when installed.
+- `weather [location]` falls back to `${WEATHER_LOCATION:-}` or IP geolocation via `wttr.in`.
 
-```bash
-export EDITOR="code --wait"  # Change to vim, nvim, etc.
-```
+## License
 
-## 🔄 Updating
-
-To update your dotfiles:
-
-```bash
-cd ~/code/dotfiles
-git pull
-```
-
-Changes are automatically reflected since we use symlinks!
-
-To update installed packages:
-
-```bash
-brew update && brew upgrade
-```
-
-## 🗑️ Uninstallation
-
-To remove the dotfiles setup:
-
-```bash
-cd ~/code/dotfiles
-./uninstall.sh
-```
-
-The script will:
-
-- Remove symlinks
-- Optionally restore backup files
-- Optionally remove installed packages
-- Optionally remove Oh My Zsh
-
-## 🐛 Troubleshooting
-
-### Icons not showing correctly
-
-- Make sure you've set your terminal font to a Nerd Font
-- Recommended: "JetBrainsMono Nerd Font"
-
-### Slow shell startup
-
-- Check which plugins are loading in `.zshrc`
-- Run `zsh -xv` to debug startup time
-
-### fzf not working
-
-- Run `$(brew --prefix)/opt/fzf/install` to reinstall key bindings
-- Make sure `~/.fzf.zsh` exists and is sourced
-
-### tmux colors look wrong
-
-- Make sure your terminal supports true color
-- Add to your terminal profile: `TERM=xterm-256color`
-
-## 📚 Resources
-
-- [Oh My Zsh](https://ohmyz.sh/)
-- [Starship](https://starship.rs/)
-- [fzf](https://github.com/junegunn/fzf)
-- [tmux](https://github.com/tmux/tmux)
-- [eza](https://github.com/eza-community/eza)
-- [bat](https://github.com/sharkdp/bat)
-- [ripgrep](https://github.com/BurntSushi/ripgrep)
-- [zoxide](https://github.com/ajeetdsouza/zoxide)
-
-## 📄 License
-
-MIT License - feel free to use and modify as you like!
-
----
-
-**Enjoy your cracked terminal! 🎉**
+MIT License

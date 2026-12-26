@@ -57,7 +57,7 @@
     autoStash = true
 
 [merge]
-    conflictstyle = diff3
+    conflictstyle = zdiff3
     tool = vimdiff
 
 [mergetool "vimdiff"]
@@ -173,8 +173,8 @@
     wt-list = worktree list
     wt-prune = worktree prune
     
-    # Lazygit integration
-    lg = "!lazygit"
+    # Lazygit integration (keeps `git lg` mapped to commit log above)
+    lz = "!lazygit"
     lgwt = "!lazygit --worktree"
 
 # ============================================================================

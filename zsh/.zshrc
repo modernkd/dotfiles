@@ -20,7 +20,9 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-source "$ZSH/oh-my-zsh.sh"
+if [ -f "$ZSH/oh-my-zsh.sh" ]; then
+  source "$ZSH/oh-my-zsh.sh"
+fi
 
 # ============================================================================
 # ENVIRONMENT VARIABLES
@@ -45,7 +47,7 @@ export LESS="-R"
 export BAT_THEME="ansi"
 export CODEX_HOME="$HOME/.codex"
 
-if command -v tty >/dev/null 2>&1; then
+if [ -t 0 ] && command -v tty >/dev/null 2>&1; then
   export GPG_TTY="$(tty)"
 fi
 
@@ -62,9 +64,9 @@ path=(
   "$HOME/.local/bin"
   "/opt/homebrew/sbin"
   "$HOME/bin"
-  "/usr/local/texlive/2025basic/bin/universal-darwin"
   "${path[@]}"
 )
+[ -d "/usr/local/texlive/2025basic/bin/universal-darwin" ] && path+=("/usr/local/texlive/2025basic/bin/universal-darwin")
 
 export PNPM_HOME="$HOME/Library/pnpm"
 case ":$PATH:" in
@@ -131,6 +133,7 @@ export FZF_ALT_C_OPTS="
 [ -f "$HOME/.zsh/functions.zsh" ] && source "$HOME/.zsh/functions.zsh"
 [ -f "$HOME/.zsh/dev.zsh" ] && source "$HOME/.zsh/dev.zsh"
 [ -f "$HOME/.zsh/cloudflare-accounts.zsh" ] && source "$HOME/.zsh/cloudflare-accounts.zsh"
+[ -f "$HOME/.zsh/local.zsh" ] && source "$HOME/.zsh/local.zsh"
 
 # ============================================================================
 # FZF-TAB CONFIGURATION
@@ -181,8 +184,16 @@ ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6e738d"
 
 # ============================================================================
-# NVM
+# NODE.JS VERSION MANAGERS (mise / fnm / nvm)
 # ============================================================================
+
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+
+if command -v fnm >/dev/null 2>&1 && [ ! -s "$HOME/.nvm/nvm.sh" ]; then
+  eval "$(fnm env --use-on-cd --shell zsh)"
+fi
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
@@ -198,7 +209,7 @@ _nvm_auto_use() {
   nvmrc_path="$(nvm_find_nvmrc)"
   if [ -n "$nvmrc_path" ]; then
     local needed
-    needed="$(cat "$nvmrc_path")"
+    needed="$(command cat "$nvmrc_path")"
     if [ "$(nvm version)" != "$(nvm version "$needed")" ]; then
       nvm use --silent
     fi

@@ -15,8 +15,9 @@ if [[ -n "$file" && -f "$file" ]]; then
   esac
 fi
 
-case "$fallback" in
-  *code*|*Code*|*vscode*|*VSCODE*)
+fallback_lower="$(printf '%s' "$fallback" | tr '[:upper:]' '[:lower:]')"
+case "$fallback_lower" in
+  *code*)
     fallback="nano"
     ;;
 esac
