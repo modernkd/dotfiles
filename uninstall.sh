@@ -1,72 +1,142 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # ============================================================================
 # DOTFILES UNINSTALLATION SCRIPT
 # ============================================================================
-# This script removes the dotfiles setup and optionally uninstalls packages
+# Removes dotfiles symlinks and optionally restores backups or removes extras.
+# Safe by default: keeps Homebrew packages, Oh My Zsh, and plugins unless
+# explicitly requested.
 # ============================================================================
 
-set -e  # Exit on error
+set -euo pipefail
 
-# Colors for output
-RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Get the directory where this script is located
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# ============================================================================
-# HELPER FUNCTIONS
-# ============================================================================
+DRY_RUN=0
+ASSUME_YES=0
+RESTORE_BACKUPS="ask"
+REMOVE_PLUGINS="ask"
+REMOVE_OMZ="ask"
+REMOVE_PACKAGES="ask"
+
+usage() {
+    cat <<EOF
+Usage: ./uninstall.sh [options]
+
+Options:
+  --dry-run          Print planned actions without making any changes
+  -y, --yes          Non-interactive mode (removes symlinks, restores backups, keeps packages/OMZ)
+  --no-restore       Do not restore *.backup.* files when removing symlinks
+  --remove-plugins   Remove Oh My Zsh custom plugins installed by this repo
+  --remove-omz       Remove ~/.oh-my-zsh
+  --remove-packages  Uninstall core Homebrew packages installed by this repo
+  --keep-packages    Keep Homebrew packages without prompting
+  -h, --help         Show this help message
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1 ;;
+        -y|--yes)
+            ASSUME_YES=1
+            [ "$RESTORE_BACKUPS" = "ask" ] && RESTORE_BACKUPS="yes"
+            [ "$REMOVE_PLUGINS" = "ask" ] && REMOVE_PLUGINS="no"
+            [ "$REMOVE_OMZ" = "ask" ] && REMOVE_OMZ="no"
+            [ "$REMOVE_PACKAGES" = "ask" ] && REMOVE_PACKAGES="no"
+            ;;
+        --no-restore) RESTORE_BACKUPS="no" ;;
+        --remove-plugins) REMOVE_PLUGINS="yes" ;;
+        --remove-omz) REMOVE_OMZ="yes" ;;
+        --remove-packages) REMOVE_PACKAGES="yes" ;;
+        --keep-packages) REMOVE_PACKAGES="no" ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
 
 print_header() {
-    echo -e "\n${BLUE}===========================================================${NC}"
-    echo -e "${BLUE}$1${NC}"
-    echo -e "${BLUE}===========================================================${NC}\n"
+    printf '\n%b===========================================================%b\n' "$BLUE" "$NC"
+    printf '%b%s%b\n' "$BLUE" "$1" "$NC"
+    printf '%b===========================================================%b\n\n' "$BLUE" "$NC"
 }
 
 print_success() {
-    echo -e "${GREEN}✓${NC} $1"
+    printf '%b✓%b %s\n' "$GREEN" "$NC" "$1"
 }
 
 print_warning() {
-    echo -e "${YELLOW}⚠${NC} $1"
-}
-
-print_error() {
-    echo -e "${RED}✗${NC} $1"
+    printf '%b⚠%b %s\n' "$YELLOW" "$NC" "$1"
 }
 
 print_info() {
-    echo -e "${BLUE}ℹ${NC} $1"
+    printf '%bℹ%b %s\n' "$BLUE" "$NC" "$1"
 }
 
-# Remove symlink and restore backup if exists
+find_latest_backup() {
+    local target="$1"
+    local latest=""
+    local candidate
+    for candidate in "${target}.backup."*; do
+        [ -e "$candidate" ] || continue
+        if [ -z "$latest" ] || [ "$candidate" -nt "$latest" ]; then
+            latest="$candidate"
+        fi
+    done
+    printf '%s' "$latest"
+}
+
 remove_symlink() {
     local target="$1"
     local source="$2"
-    
+
     if [ -L "$target" ]; then
-        local current_link=$(readlink "$target")
+        local current_link
+        current_link="$(readlink "$target")"
         if [ "$current_link" = "$source" ]; then
-            rm "$target"
-            print_success "Removed symlink: $target"
-            
-            # Check for backup and offer to restore
-            local latest_backup=$(ls -t "${target}.backup."* 2>/dev/null | head -1)
+            if [ "$DRY_RUN" -eq 1 ]; then
+                print_info "[dry-run] Would remove symlink: $target"
+            else
+                rm "$target"
+                print_success "Removed symlink: $target"
+            fi
+
+            local latest_backup
+            latest_backup="$(find_latest_backup "$target")"
             if [ -n "$latest_backup" ]; then
-                read -p "  Restore backup $latest_backup? (y/n) " -n 1 -r
-                echo
-                if [[ $REPLY =~ ^[Yy]$ ]]; then
-                    mv "$latest_backup" "$target"
-                    print_success "Restored backup to $target"
+                local do_restore=0
+                if [ "$RESTORE_BACKUPS" = "yes" ]; then
+                    do_restore=1
+                elif [ "$RESTORE_BACKUPS" = "ask" ] && [ "$DRY_RUN" -eq 0 ]; then
+                    read -r -p "  Restore backup $latest_backup? (y/n) " -n 1 REPLY
+                    printf '\n'
+                    [[ "$REPLY" =~ ^[Yy]$ ]] && do_restore=1
+                fi
+
+                if [ "$do_restore" -eq 1 ]; then
+                    if [ "$DRY_RUN" -eq 1 ]; then
+                        print_info "[dry-run] Would restore backup $latest_backup -> $target"
+                    else
+                        mv "$latest_backup" "$target"
+                        print_success "Restored backup to $target"
+                    fi
                 fi
             fi
         else
-            print_warning "Symlink $target points elsewhere, skipping"
+            print_warning "Symlink $target points elsewhere ($current_link), skipping"
         fi
     elif [ -e "$target" ]; then
         print_warning "$target is not a symlink, skipping"
@@ -75,22 +145,41 @@ remove_symlink() {
     fi
 }
 
+ask_yes_no() {
+    local mode="$1"
+    local prompt="$2"
+    if [ "$mode" = "yes" ]; then
+        return 0
+    fi
+    if [ "$mode" = "no" ] || [ "$ASSUME_YES" -eq 1 ] || [ "$DRY_RUN" -eq 1 ]; then
+        return 1
+    fi
+    read -r -p "$prompt (y/n) " -n 1 REPLY
+    printf '\n'
+    [[ "$REPLY" =~ ^[Yy]$ ]]
+}
+
 # ============================================================================
 # CONFIRMATION
 # ============================================================================
 
 print_header "Dotfiles Uninstallation"
 
-echo -e "${YELLOW}This script will:${NC}"
-echo "  1. Remove symlinks to dotfiles"
-echo "  2. Optionally restore backup files"
-echo "  3. Optionally remove installed packages"
-echo ""
-read -p "Are you sure you want to continue? (y/n) " -n 1 -r
-echo
-if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-    echo "Uninstallation cancelled."
-    exit 0
+if [ "$DRY_RUN" -eq 1 ]; then
+    print_warning "Dry-run mode enabled: no files or packages will be modified"
+fi
+
+if [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+    printf '%bThis script will:%b\n' "$YELLOW" "$NC"
+    printf '  1. Remove symlinks pointing to %s\n' "$DOTFILES_DIR"
+    printf '  2. Optionally restore backup files\n'
+    printf '  3. Optionally remove plugins, Oh My Zsh, or Homebrew packages\n\n'
+    read -r -p "Are you sure you want to continue? (y/n) " -n 1 REPLY
+    printf '\n'
+    if [[ ! "$REPLY" =~ ^[Yy]$ ]]; then
+        printf 'Uninstallation cancelled.\n'
+        exit 0
+    fi
 fi
 
 # ============================================================================
@@ -99,17 +188,21 @@ fi
 
 print_header "Removing Symlinks"
 
-# .zshrc
 remove_symlink "$HOME/.zshrc" "$DOTFILES_DIR/zsh/.zshrc"
-
-# starship.toml
+remove_symlink "$HOME/.zsh/aliases.zsh" "$DOTFILES_DIR/zsh/aliases.zsh"
+remove_symlink "$HOME/.zsh/functions.zsh" "$DOTFILES_DIR/zsh/functions.zsh"
+remove_symlink "$HOME/.zsh/dev.zsh" "$DOTFILES_DIR/zsh/dev.zsh"
+remove_symlink "$HOME/.zsh/cloudflare-accounts.zsh" "$DOTFILES_DIR/zsh/cloudflare-accounts.zsh"
 remove_symlink "$HOME/.config/starship.toml" "$DOTFILES_DIR/starship/starship.toml"
-
-# .tmux.conf
 remove_symlink "$HOME/.tmux.conf" "$DOTFILES_DIR/tmux/.tmux.conf"
-
-# .gitconfig
 remove_symlink "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
+remove_symlink "$HOME/.local/bin/git-continue-editor" "$DOTFILES_DIR/bin/git-continue-editor"
+remove_symlink "$HOME/.config/ghostty/config" "$DOTFILES_DIR/ghostty/config"
+remove_symlink "$HOME/.config/lazygit/config.yml" "$DOTFILES_DIR/lazygit/config.yml"
+
+if [ -d "$HOME/.zsh" ] && [ "$DRY_RUN" -eq 0 ]; then
+    rmdir "$HOME/.zsh" 2>/dev/null || true
+fi
 
 # ============================================================================
 # REMOVE ZSH PLUGINS (optional)
@@ -117,25 +210,18 @@ remove_symlink "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
 
 print_header "Zsh Plugins"
 
-read -p "Remove zsh plugins (zsh-autosuggestions, zsh-syntax-highlighting, fzf-tab)? (y/n) " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
+if ask_yes_no "$REMOVE_PLUGINS" "Remove zsh plugins (zsh-autosuggestions, zsh-syntax-highlighting, fzf-tab)?"; then
     ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-    
-    if [ -d "$ZSH_CUSTOM/plugins/zsh-autosuggestions" ]; then
-        rm -rf "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-        print_success "Removed zsh-autosuggestions"
-    fi
-    
-    if [ -d "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting" ]; then
-        rm -rf "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
-        print_success "Removed zsh-syntax-highlighting"
-    fi
-    
-    if [ -d "$ZSH_CUSTOM/plugins/fzf-tab" ]; then
-        rm -rf "$ZSH_CUSTOM/plugins/fzf-tab"
-        print_success "Removed fzf-tab"
-    fi
+    for plugin in zsh-autosuggestions zsh-syntax-highlighting fzf-tab; do
+        if [ -d "$ZSH_CUSTOM/plugins/$plugin" ]; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                print_info "[dry-run] Would remove $ZSH_CUSTOM/plugins/$plugin"
+            else
+                rm -rf "${ZSH_CUSTOM:?}/plugins/$plugin"
+                print_success "Removed $plugin"
+            fi
+        fi
+    done
 else
     print_info "Keeping zsh plugins"
 fi
@@ -146,12 +232,14 @@ fi
 
 print_header "Oh My Zsh"
 
-read -p "Remove Oh My Zsh? (y/n) " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
+if ask_yes_no "$REMOVE_OMZ" "Remove Oh My Zsh?"; then
     if [ -d "$HOME/.oh-my-zsh" ]; then
-        rm -rf "$HOME/.oh-my-zsh"
-        print_success "Removed Oh My Zsh"
+        if [ "$DRY_RUN" -eq 1 ]; then
+            print_info "[dry-run] Would remove $HOME/.oh-my-zsh"
+        else
+            rm -rf "$HOME/.oh-my-zsh"
+            print_success "Removed Oh My Zsh"
+        fi
     else
         print_info "Oh My Zsh not found"
     fi
@@ -165,39 +253,36 @@ fi
 
 print_header "Homebrew Packages"
 
-read -p "Remove installed Homebrew packages (fzf, ripgrep, bat, eza, zoxide, starship, tmux)? (y/n) " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
+if ask_yes_no "$REMOVE_PACKAGES" "Remove installed core Homebrew packages?"; then
     PACKAGES=(
-        fzf
+        gh
+        jq
         ripgrep
+        fd
+        fzf
         bat
         eza
         zoxide
         starship
         tmux
+        lazygit
+        mise
+        pnpm
+        bun
     )
-    
+
     for package in "${PACKAGES[@]}"; do
-        if brew list "$package" &>/dev/null; then
-            brew uninstall "$package"
-            print_success "Uninstalled $package"
+        if command -v brew >/dev/null 2>&1 && brew list "$package" >/dev/null 2>&1; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                print_info "[dry-run] Would uninstall $package"
+            else
+                brew uninstall "$package"
+                print_success "Uninstalled $package"
+            fi
         else
             print_info "$package not installed"
         fi
     done
-    
-    # Remove Nerd Font
-    read -p "Remove JetBrains Mono Nerd Font? (y/n) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        if brew list --cask font-jetbrains-mono-nerd-font &>/dev/null; then
-            brew uninstall --cask font-jetbrains-mono-nerd-font
-            print_success "Uninstalled JetBrains Mono Nerd Font"
-        else
-            print_info "JetBrains Mono Nerd Font not installed"
-        fi
-    fi
 else
     print_info "Keeping Homebrew packages"
 fi
@@ -206,12 +291,11 @@ fi
 # CLEANUP FZF
 # ============================================================================
 
-if [ -f "$HOME/.fzf.zsh" ]; then
-    read -p "Remove fzf configuration (~/.fzf.zsh)? (y/n) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        rm -f "$HOME/.fzf.zsh"
-        rm -f "$HOME/.fzf.bash"
+if [ -f "$HOME/.fzf.zsh" ] && [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+    read -r -p "Remove fzf configuration (~/.fzf.zsh)? (y/n) " -n 1 REPLY
+    printf '\n'
+    if [[ "$REPLY" =~ ^[Yy]$ ]]; then
+        rm -f "$HOME/.fzf.zsh" "$HOME/.fzf.bash"
         print_success "Removed fzf configuration files"
     fi
 fi
@@ -220,13 +304,12 @@ fi
 # DONE
 # ============================================================================
 
-print_header "Uninstallation Complete"
+if [ "$DRY_RUN" -eq 1 ]; then
+    print_header "Dry Run Complete"
+    printf 'No files, symlinks, or packages were modified.\n'
+    exit 0
+fi
 
-echo -e "${GREEN}Dotfiles have been uninstalled.${NC}\n"
-echo "Note: You may need to:"
-echo "  1. Restart your terminal"
-echo "  2. Set up a new shell configuration"
-echo "  3. Change your default shell if needed: chsh -s /bin/bash"
-echo ""
-echo "The dotfiles repository at $DOTFILES_DIR has NOT been deleted."
-echo "Delete it manually if you no longer need it."
+print_header "Uninstallation Complete"
+printf '%bDotfiles symlinks have been removed.%b\n\n' "$GREEN" "$NC"
+printf 'The dotfiles repository at %s has NOT been deleted.\n' "$DOTFILES_DIR"

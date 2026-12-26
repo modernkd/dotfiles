@@ -109,7 +109,7 @@ alias nrb='npm run build'
 alias nrt='npm run test'
 alias nrl='npm run lint'
 
-alias qmd='/Users/kd/.local/bin/qmd'
+alias qmd='$HOME/.local/bin/qmd'
 
 alias pn='pnpm'
 alias pni='pnpm install'
@@ -118,6 +118,11 @@ alias pnad='pnpm add -D'
 alias pnr='pnpm run'
 alias pnrd='pnpm run dev'
 alias pnrb='pnpm run build'
+
+alias vpd='vp dev'
+alias vpb='vp build'
+alias vpc='vp check'
+alias vpt='vp test'
 
 alias py='python3'
 alias pip='pip3'
@@ -149,5 +154,5 @@ alias tka='tmux kill-server'
 # ALIASES - MISC
 # ============================================================================
 
-alias claude-mem='bun "/Users/kd/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
+alias claude-mem='bun "$HOME/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
 alias reminders='~/Obsidian/scripts/.venv/bin/python ~/Obsidian/scripts/reminders-view.py'

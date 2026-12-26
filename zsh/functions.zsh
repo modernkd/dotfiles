@@ -71,7 +71,7 @@ fo() {
     $EDITOR "$file"
 }
 
-fd() {
+fcd() {
   local dir
   dir=$(find "${1:-.}" -type d 2>/dev/null | fzf --preview 'eza --tree --level=1 --icons {}') &&
     cd "$dir" || return
@@ -95,9 +95,9 @@ weather() {
     location="$1"
   elif command -v CoreLocationCLI >/dev/null 2>&1; then
     location=$(CoreLocationCLI --format '%latitude,%longitude' 2>/dev/null)
-    [[ -z "$location" ]] && location="hokerum"
+    [[ -z "$location" ]] && location="${WEATHER_LOCATION:-}"
   else
-    location="hokerum"
+    location="${WEATHER_LOCATION:-}"
   fi
   curl -s "wttr.in/${location}"
 }

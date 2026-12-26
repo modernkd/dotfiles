@@ -100,7 +100,7 @@ am_or_rebase = "AM/REBASE"
 symbol = " "
 style = "bold green"
 format = "[$symbol($version )]($style)"
-detect_files = ["package.json", ".node-version", ".nvmrc"]
+detect_files = ["package.json", ".node-version", ".nvmrc", ".tool-versions", "mise.toml"]
 detect_folders = ["node_modules"]
 
 [python]
